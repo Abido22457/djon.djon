@@ -1,0 +1,153 @@
+{
+  "name": "Auto Video Reel Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          {
+            "chatId": "",
+            "updateTypes": ["message"]
+          }
+        ]
+      },
+      "id": "1",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "your-telegram-api-id"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "return [{ json: { idea: $json.message.text } }];"
+      },
+      "id": "2",
+      "name": "Extract Idea",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "prompt": "اكتب سكريبت ريلز تسويقي احترافي للفكرة التالية: {{$json[\"idea\"]}}",
+        "temperature": 0.8,
+        "maxTokens": 300
+      },
+      "id": "3",
+      "name": "Generate Script (GPT)",
+      "type": "n8n-nodes-base.openai",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "your-openai-api-id"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const text = $json.choices[0].text; return [{ json: { script: text } }];"
+      },
+      "id": "4",
+      "name": "Extract Script",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "apiKey",
+        "requestMethod": "POST",
+        "url": "https://texttospeech.googleapis.com/v1/text:synthesize?key=YOUR_GOOGLE_TTS_API_KEY",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "{\n  \"input\": {\n    \"text\": \"{{$json.script}}\"\n  },\n  \"voice\": {\n    \"languageCode\": \"ar-XA\",\n    \"ssmlGender\": \"FEMALE\"\n  },\n  \"audioConfig\": {\n    \"audioEncoding\": \"MP3\"\n  }\n}"
+      },
+      "id": "5",
+      "name": "Google TTS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "requestMethod": "GET",
+        "url": "https://api.unsplash.com/photos/random?query=marketing&orientation=portrait",
+        "jsonParameters": true,
+        "options": {},
+        "headers": [{
+          "name": "Authorization",
+          "value": "Client-ID YOUR_UNSPLASH_API_KEY"
+        }]
+      },
+      "id": "6",
+      "name": "Get Background Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "requestMethod": "POST",
+        "url": "https://api.kapwing.com/v1/video",
+        "jsonParameters": true,
+        "options": {},
+        "headers": [{
+          "name": "Authorization",
+          "value": "Bearer YOUR_KAPWING_API_KEY"
+        }],
+        "bodyParametersJson": "{\n  \"background\": \"{{ $json.urls.full }}\",\n  \"audio_url\": \"data:audio/mp3;base64,{{$json.audioContent}}\",\n  \"size\": \"9:16\"\n}"
+      },
+      "id": "7",
+      "name": "Generate Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [1300, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "🎬 تم إنشاء الفيديو بنجاح:\n{{$json.url}}"
+      },
+      "id": "8",
+      "name": "Send Telegram Result",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [1500, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "your-telegram-api-id"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "1": {
+      "main": [[{"node": "2", "type": "main", "index": 0}]]
+    },
+    "2": {
+      "main": [[{"node": "3", "type": "main", "index": 0}]]
+    },
+    "3": {
+      "main": [[{"node": "4", "type": "main", "index": 0}]]
+    },
+    "4": {
+      "main": [[{"node": "5", "type": "main", "index": 0}]]
+    },
+    "5": {
+      "main": [[{"node": "6", "type": "main", "index": 0}]]
+    },
+    "6": {
+      "main": [[{"node": "7", "type": "main", "index": 0}]]
+    },
+    "7": {
+      "main": [[{"node": "8", "type": "main", "index": 0}]]
+    }
+  }
+}
